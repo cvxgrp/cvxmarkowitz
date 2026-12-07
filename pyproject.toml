@@ -92,6 +92,18 @@ typechecker = "both"
 # contains it. Without this line CI silently narrows to Linux only.
 ci-os-matrix = ["ubuntu-latest", "macos-latest", "windows-latest"]
 
+# The `license` gate runs `pip-licenses --fail-on=GPL;LGPL;AGPL --partial-match`
+# with pip-licenses unpinned. 6.0.0 (2026-12-02) stopped reporting the trove
+# classifier and now reports the full licence text, which for scipy includes the
+# notices of libraries bundled in its binary wheels: scipy's own licence is
+# BSD-3-Clause, but it bundles libgfortran/libgcc under
+# `GPL-3.0-or-later WITH GCC-exception-3.1` (the runtime exception exists so
+# non-GPL programs can link it). The substring "GPL" then fails the scan, a false
+# positive. `docutils` is not listed: rhiza-task appends it itself whenever the
+# marimo tasks are registered, and still does when this list is set. Drop this
+# once rhiza-task pins pip-licenses or reads classifiers again.
+license-ignore-packages = ["scipy"]
+
 # Not set, on purpose:
 #   source-folder          "src" is already the default.
 #   marimo-folder          "docs/notebooks" is already the default.
@@ -100,9 +112,6 @@ ci-os-matrix = ["ubuntu-latest", "macos-latest", "windows-latest"]
 #                          the default list, so a redundant line is the one
 #                          someone later edits to add a package and silently
 #                          drops mkdocstrings from the book build with.
-#   license-ignore-packages  the make layer's only entry was `+= docutils`,
-#                          contributed by marimo.mk. rhiza-task appends docutils
-#                          itself whenever marimo is in the task registry.
 #   pytest-rhiza           v1.3.3 had no RHIZA_CHECKS_VERSION pin and ran the
 #                          in-tree .rhiza/tests/ instead. Taking the CLI default
 #                          is an upgrade decision, not a preserved value.

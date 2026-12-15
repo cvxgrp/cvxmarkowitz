@@ -185,15 +185,15 @@ wheels = [
 
 [[package]]
 name = "cvx-linalg"
-version = "1.1.3"
+version = "1.1.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5b/bf/a2d32e50767c72c39fd108a9487ee36ea1bf8c50b40feb61b029831dda0c/cvx_linalg-1.1.3.tar.gz", hash = "sha256:f85e92894942e8f143e8eb8c930979d5b6d7bd165155919583f319c97d24a7aa", size = 43877, upload-time = "2026-11-04T07:04:38.623Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/18/a1/563ac31a8a114b6a7b65b28e6b24180dfe366e14565c3df36e0bbf5c80dd/cvx_linalg-1.1.4.tar.gz", hash = "sha256:574bd5950e290e065965e37e35b41070a127be122f3d43df2366503e921f4a92", size = 44291, upload-time = "2026-12-06T09:27:02.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/aa/a9/19e078040aaf1ef10d5007b032c1392dffb167d3f1b54b4324c327e9ebdf/cvx_linalg-1.1.3-py3-none-any.whl", hash = "sha256:f76067ab49ea5ff12087f0011cbc44106a1e7d0a6c6e4e9d3617e4f5ee89ec9d", size = 57277, upload-time = "2026-11-04T07:04:37.309Z" },
+    { url = "https://files.pythonhosted.org/packages/30/89/46ed066f0afd8ce02716bd4953799ebd70e2dadea57357e0ae660a7e991e/cvx_linalg-1.1.4-py3-none-any.whl", hash = "sha256:4d93a32c71c0e4079ae3634ed3d3412d02a8983f119450984d3dbd32e16fe65a", size = 57418, upload-time = "2026-12-06T09:27:01.262Z" },
 ]
 
 [[package]]
@@ -433,7 +433,7 @@ wheels = [
 
 [[package]]
 name = "marimo"
-version = "0.26.0"
+version = "0.26.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click", marker = "sys_platform != 'emscripten'" },
@@ -456,9 +456,9 @@ dependencies = [
     { name = "uvicorn", marker = "sys_platform != 'emscripten'" },
     { name = "websockets", marker = "sys_platform != 'emscripten'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/30/92/2c76c36c966b1dd0a66f86186cb4190458944e2eda2c4bc9fe0bfbd3c7a5/marimo-0.26.0.tar.gz", hash = "sha256:5b84aadab56724c4da86ec21f88e6fc7b5f40507ef486a1cac71d6518fca2e3c", size = 37932349, upload-time = "2026-11-24T23:53:12.311Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/76/b6/b2fb6fd3bdeb1b21ab92c5face5a19711ac225f38f29528b9f8c344a64dd/marimo-0.26.1.tar.gz", hash = "sha256:5c2401e473b8497579c1d4c8ff8f18db7cd0f0434f4d11e0df4c01f658779dd6", size = 38006888, upload-time = "2026-12-03T22:23:55.031Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d6/df/f54fb8ca074936141eb3f9684abc0ec8ba3f6bd2d63befefc935bc9ce166/marimo-0.26.0-py3-none-any.whl", hash = "sha256:ae87e8c7ba7dfb36148f94bdaf2febf3e22816723d3cca97c3aa0e28b75450e3", size = 38526235, upload-time = "2026-11-24T23:53:08.812Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/65/b04c2d5b79228e4e26f7f02e976b83e819a44a77ce15a329b7c3c68a4aff/marimo-0.26.1-py3-none-any.whl", hash = "sha256:e68bd51badf06929d5810bfdde9847df27a2903e90943e666a4c2f8afc58d02f", size = 38604302, upload-time = "2026-12-03T22:23:39.902Z" },
 ]
 
 [[package]]

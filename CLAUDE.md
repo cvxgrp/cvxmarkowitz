@@ -158,7 +158,12 @@ propose the next one; `[tool.bumpversion]` carries no `current_version` and no
 files to rewrite. The release workflow commits and tags itself, so `commit` and
 `tag` are both `false` there.
 
-The package is **not published to PyPI**. The guard is the literal comment
-`# Private :: Do Not Upload` in `pyproject.toml` — `.github/workflows/rhiza_release.yml`
-matches it with a plain `grep -R` over the file, so it works despite not being a
-real classifier. **Do not delete that line** as tidy-up; it is load-bearing.
+A pushed tag `vX.Y.Z` runs `.github/workflows/release.yml`, which is owned here (the
+template's `rhiza_release.yml` is excluded in `.rhiza/template.yml`). It checks the tag
+is on `main` and newer than every earlier one, runs `make dist-check`, checks the
+distributions carry the tag's version, attests an SBOM and build provenance, and
+publishes the GitHub release with git-cliff notes and those files.
+
+The package is **not published to PyPI**: `release.yml` has no PyPI job. Publishing
+would need a trusted publisher registered on PyPI for `release.yml` and the `release`
+environment, then a job like the one in cvxgrp/cvxcla's `release.yml`.

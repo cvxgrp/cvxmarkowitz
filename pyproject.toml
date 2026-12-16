@@ -20,7 +20,6 @@ classifiers = [
 ]
 
 requires-python = ">=3.11"
-# Private :: Do Not Upload (prevents rhiza_release.yml from publishing to PyPI)
 dependencies = [
     "cvxpy-base>=1.9.2",
     "numpy>=2.4.6",

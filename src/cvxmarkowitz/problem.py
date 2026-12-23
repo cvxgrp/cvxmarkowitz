@@ -121,7 +121,8 @@ class Problem:
             # checking `data` alone let those through to a bare KeyError.
             for key in model.keywords:
                 if key not in kwargs:
-                    raise CvxDataError(f"Missing data for {key} in model {name}")  # noqa: TRY003
+                    msg = f"Missing data for {key} in model {name}"
+                    raise CvxDataError(msg)
 
         claimed: dict[str, tuple[str, int]] = {}
 
@@ -130,10 +131,11 @@ class Problem:
                 first_name, first_size = claimed.setdefault(variable, (name, size))
 
                 if size != first_size:
-                    raise CvxDataError(  # noqa: TRY003
+                    msg = (
                         f"Inconsistent size for {variable}: model {first_name} was given "
                         f"{first_size}, model {name} was given {size}"
                     )
+                    raise CvxDataError(msg)
 
     def solve(self, solver: str = cp.CLARABEL, **kwargs: Any) -> float:
         """Solve the problem.
@@ -159,7 +161,8 @@ class Problem:
         value = self.problem.solve(solver=solver, **kwargs)
 
         if self.problem.status is not cp.OPTIMAL:
-            raise CvxSolverError(f"Problem status is {self.problem.status}")  # noqa: TRY003
+            msg = f"Problem status is {self.problem.status}"
+            raise CvxSolverError(msg)
 
         return float(value)
 
@@ -243,6 +246,5 @@ class Problem:
         try:
             return np.array(self.variables[D.FACTOR_WEIGHTS].value)
         except KeyError as err:
-            raise CvxDataError(  # noqa: TRY003
-                "No factor weights: this problem was built without 'factors'."
-            ) from err
+            msg = "No factor weights: this problem was built without 'factors'."
+            raise CvxDataError(msg) from err

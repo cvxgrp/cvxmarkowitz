@@ -88,7 +88,8 @@ class ExpectedReturns(Model):
 
         # Robust return estimate
         uncertainty = kwargs[D.MU_UNCERTAINTY]
-        if not uncertainty.shape[0] == exp_returns.shape[0]:
-            raise CvxDataError("Mismatch in length for mu and mu_uncertainty")  # noqa: TRY003
+        if uncertainty.shape[0] != exp_returns.shape[0]:
+            msg = "Mismatch in length for mu and mu_uncertainty"
+            raise CvxDataError(msg)
 
         self.parameter[D.MU_UNCERTAINTY].value = fill_vector(num=self.assets, x=uncertainty)

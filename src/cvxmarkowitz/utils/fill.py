@@ -36,7 +36,8 @@ def fill_vector(x: Matrix, num: int) -> Matrix:
         CvxDataError: If ``x`` is longer than ``num``.
     """
     if len(x) > num:
-        raise CvxDataError(f"Vector of length {len(x)} does not fit a problem built for {num}")  # noqa: TRY003
+        msg = f"Vector of length {len(x)} does not fit a problem built for {num}"
+        raise CvxDataError(msg)
 
     z = np.zeros(num)
     z[: len(x)] = x
@@ -56,7 +57,8 @@ def fill_matrix(x: Matrix, rows: int, cols: int) -> Matrix:
     (n, m) = np.shape(x)
 
     if n > rows or m > cols:
-        raise CvxDataError(f"Matrix of shape {(n, m)} does not fit a problem built for {(rows, cols)}")  # noqa: TRY003
+        msg = f"Matrix of shape {(n, m)} does not fit a problem built for {(rows, cols)}"
+        raise CvxDataError(msg)
 
     z = np.zeros((rows, cols))
     z[:n, :m] = x

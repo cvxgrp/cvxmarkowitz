@@ -48,10 +48,11 @@ class CVar(Model):
                 is told at the point where the mistake can still be corrected.
         """
         if self._tail_size < 1:
-            raise CvxDataError(  # noqa: TRY003
+            msg = (
                 f"alpha={self.alpha} leaves no scenarios in the left tail of rows={self.rows}. "
                 f"Lower alpha or raise rows so that int(rows * (1 - alpha)) is at least 1."
             )
+            raise CvxDataError(msg)
 
         self.data[D.RETURNS] = cp.Parameter(
             shape=(self.rows, self.assets),

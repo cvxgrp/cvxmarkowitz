@@ -75,8 +75,9 @@ class SampleCovariance(Model):
             D.CHOLESKY: Cholesky factor of the covariance matrix (assets x assets).
             D.VOLA_UNCERTAINTY: Nonnegative vector of per-asset uncertainty.
         """
-        if not kwargs[D.CHOLESKY].shape[0] == kwargs[D.VOLA_UNCERTAINTY].shape[0]:
-            raise CvxDataError("Mismatch in length for chol and vola_uncertainty")  # noqa: TRY003
+        if kwargs[D.CHOLESKY].shape[0] != kwargs[D.VOLA_UNCERTAINTY].shape[0]:
+            msg = "Mismatch in length for chol and vola_uncertainty"
+            raise CvxDataError(msg)
 
         self.data[D.CHOLESKY].value = fill_matrix(rows=self.assets, cols=self.assets, x=kwargs[D.CHOLESKY])
         self.data[D.VOLA_UNCERTAINTY].value = fill_vector(num=self.assets, x=kwargs[D.VOLA_UNCERTAINTY])

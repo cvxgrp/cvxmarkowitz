@@ -156,7 +156,8 @@ class FactorModel(Model):
         """Check that all required inputs are present and shape-consistent."""
         for key in self.data:
             if key not in kwargs:
-                raise CvxDataError(f"Missing keyword {key}")  # noqa: TRY003
+                msg = f"Missing keyword {key}"
+                raise CvxDataError(msg)
 
         self._check_shapes(**kwargs)
 
@@ -165,16 +166,20 @@ class FactorModel(Model):
         k, assets = kwargs[D.EXPOSURE].shape
 
         if kwargs[D.IDIOSYNCRATIC_VOLA].shape[0] != kwargs[D.IDIOSYNCRATIC_VOLA_UNCERTAINTY].shape[0]:
-            raise CvxDataError("Mismatch in length for idiosyncratic_vola and idiosyncratic_vola_uncertainty")  # noqa: TRY003
+            msg = "Mismatch in length for idiosyncratic_vola and idiosyncratic_vola_uncertainty"
+            raise CvxDataError(msg)
 
         if kwargs[D.IDIOSYNCRATIC_VOLA].shape[0] != assets:
-            raise CvxDataError("Mismatch in length for idiosyncratic_vola and exposure")  # noqa: TRY003
+            msg = "Mismatch in length for idiosyncratic_vola and exposure"
+            raise CvxDataError(msg)
 
         if kwargs[D.SYSTEMATIC_VOLA_UNCERTAINTY].shape[0] != k:
-            raise CvxDataError("Mismatch in length of systematic_vola_uncertainty and exposure")  # noqa: TRY003
+            msg = "Mismatch in length of systematic_vola_uncertainty and exposure"
+            raise CvxDataError(msg)
 
         if kwargs[D.CHOLESKY].shape[0] != k:
-            raise CvxDataError("Mismatch in size of chol and exposure")  # noqa: TRY003
+            msg = "Mismatch in size of chol and exposure"
+            raise CvxDataError(msg)
 
     def constraints(self, variables: Variables) -> Constraints:
         """Return factor-model linking and robust-risk constraints."""

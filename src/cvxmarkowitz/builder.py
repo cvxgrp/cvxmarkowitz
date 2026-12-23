@@ -138,11 +138,12 @@ class Builder(ABC):
         problem = cp.Problem(self.objective, list(self.constraints.values()))
 
         if not problem.is_dpp():
-            raise CvxBuildError(  # noqa: TRY003
+            msg = (
                 "The assembled problem is not DPP-compliant, so cvxpy cannot cache "
                 "its canonicalization. Check the objective and the constraints for "
                 "expressions that are not affine in the parameters."
             )
+            raise CvxBuildError(msg)
 
         return Problem(problem=problem, model=self.model)
 
@@ -167,7 +168,8 @@ class Builder(ABC):
         try:
             return self.variables[D.FACTOR_WEIGHTS]
         except KeyError as err:
-            raise CvxDataError(  # noqa: TRY003
+            msg = (
                 "No factor weights: this builder was constructed without 'factors'. "
                 "Pass factors=<number of factors> to use a factor risk model."
-            ) from err
+            )
+            raise CvxDataError(msg) from err

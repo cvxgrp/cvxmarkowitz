@@ -11,6 +11,11 @@ templates:
 # paths — where the file lands here — so entries are written as `.github/...`,
 # never clone-relative (`bundles/...`), which matches nothing silently.
 exclude:
+  # Repo-level GitHub metadata. The template's copy names rhiza_release.yml as the release
+  # workflow, which this repo does not have. Excluding it does not delete the file; it was
+  # removed by hand.
+  - .github/CONFIG.md
+
   # SECURITY.md. The template's copy enumerates security measures generically;
   # the accurate list differs per repo, so this one is maintained here. Excluding
   # it does not delete the file — an excluded path is never treated as an orphan,

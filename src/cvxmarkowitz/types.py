@@ -13,8 +13,6 @@
 #    limitations under the License.
 """Common type aliases used across the Markowitz package."""
 
-from typing import TypeAlias
-
 import cvxpy as cp
 import numpy as np
 import numpy.typing as npt
@@ -23,10 +21,10 @@ Parameter = dict[str, cp.Parameter]
 Variables = dict[str, cp.Variable]
 Constraints = dict[str, cp.Constraint]
 
-Matrix: TypeAlias = npt.NDArray[np.float64]
+type Matrix = npt.NDArray[np.float64]
 
 # What `Model.dimensions` reports: (variable name, size) claims, one per input
 # the model consumes. A tuple rather than a mapping because several inputs of
 # one model speak about the same variable, and it is exactly their
 # disagreement that `Problem.update` is looking for.
-Dimensions: TypeAlias = tuple[tuple[str, int], ...]
+type Dimensions = tuple[tuple[str, int], ...]

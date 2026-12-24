@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 import cvxpy as cp
 import numpy as np
@@ -207,7 +207,7 @@ class Problem:
     @property
     def value(self) -> float:
         """Return the current objective value of the solved problem."""
-        return float(self.problem.value)
+        return float(cast("float", self.problem.value))
 
     def is_dpp(self) -> bool:
         """Return True if the problem satisfies disciplined parameterized programming."""

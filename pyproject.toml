@@ -64,6 +64,9 @@ packages = ["src/cvxmarkowitz"]
 
 
 [tool.rhiza-task]
+# rhiza-task still defaults to 0.7.2; drop this pin once its default has caught up.
+pytest-rhiza = "pytest-rhiza==0.9.0"
+
 # Settings recovered from the make layer that rhiza v1.4.0 retired. Each entry
 # below differs from rhiza-task's own default; the settings that matched the
 # default were deliberately dropped rather than restated (see the note at the

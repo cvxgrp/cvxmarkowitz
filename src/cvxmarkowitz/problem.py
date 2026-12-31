@@ -62,7 +62,8 @@ class Problem:
 
         Raises:
             CvxDataError: If any model is missing data for one of its parameters,
-                or if the models disagree about how large the universe is.
+                if the models disagree about how large the universe is, or if
+                the universe is larger than the one the problem was built for.
 
         Example:
             An incomplete payload is rejected before anything is written; a
@@ -98,10 +99,11 @@ class Problem:
     def _validate(self, **kwargs: Matrix) -> None:
         """Check the payload against every model, writing nothing.
 
-        Two passes, both over all models, both raising `CvxDataError`:
+        Three checks, each raising `CvxDataError`:
 
-        1. every keyword each model declares is present, and
-        2. the models agree on the size of each variable they describe.
+        1. every keyword each model declares is present,
+        2. the models agree on the size of each variable they describe, and
+        3. that size fits the variable the problem was compiled with.
 
         The second is not redundant with the shape checks inside the models.
         `Model.update` pads a short input up to the compiled size, so a payload
@@ -112,8 +114,8 @@ class Problem:
         comparing the models can.
 
         Raises:
-            CvxDataError: On a missing keyword, or on models that disagree about
-                the size of a variable.
+            CvxDataError: On a missing keyword, on models that disagree about
+                the size of a variable, or on a size that exceeds the compiled one.
         """
         for name, model in self.model.items():
             # `Model.keywords`, not `model.data`: a model may consume a keyword
@@ -136,6 +138,20 @@ class Problem:
                         f"{first_size}, model {name} was given {size}"
                     )
                     raise CvxDataError(msg)
+
+        self._check_capacity({variable: size for variable, (_, size) in claimed.items()})
+
+    def _check_capacity(self, sizes: dict[str, int]) -> None:
+        """Reject sizes larger than the variables the problem was compiled with.
+
+        The models would reject them too, but only while writing, when an
+        earlier model may already hold new values.
+        """
+        variables = self.variables
+        for variable, size in sizes.items():
+            if variable in variables and size > variables[variable].size:
+                msg = f"Data of size {size} for {variable} does not fit a problem built for {variables[variable].size}"
+                raise CvxDataError(msg)
 
     def solve(self, solver: str = cp.CLARABEL, **kwargs: Any) -> float:
         """Solve the problem.

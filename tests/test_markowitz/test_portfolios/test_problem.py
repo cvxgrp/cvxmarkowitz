@@ -266,3 +266,17 @@ def test_a_universe_larger_than_the_compiled_one_is_rejected():
 
     with pytest.raises(CvxDataError, match="does not fit a problem built for"):
         problem.update(**payload)
+
+
+def test_oversized_payload_writes_nothing():
+    """Data for too many assets is rejected before the factor bounds are written."""
+    problem = MinVar(assets=2, factors=2).build()
+    problem.update(**_factor_data(assets=2, factors=2))
+    before = {key: parameter.value.copy() for key, parameter in problem.data}
+    payload = _factor_data(assets=3, factors=2) | {D.LOWER_BOUND_FACTORS: np.full(2, -7.0)}
+
+    with pytest.raises(CvxDataError, match="Data of size 3 for weights does not fit a problem built for 2"):
+        problem.update(**payload)
+
+    for key, parameter in problem.data:
+        np.testing.assert_array_equal(parameter.value, before[key])

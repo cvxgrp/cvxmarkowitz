@@ -188,7 +188,7 @@ uv run --group dev python experiments/minRisk1.py
 ```
 
 They are deliberately outside the quality gates: `make typecheck`,
-`make docs-coverage`, `make deptry` and `make security` all scope to `src/`, and
+`make docs-coverage`, `make deps` and `make security` all scope to `src/`, and
 the coverage gate scopes to `tests/`. Only `make fmt` reaches them, since
 pre-commit runs repo-wide. Treat them as scratch work — if something here earns
 a stability guarantee, it belongs in `src/cvxmarkowitz/`.

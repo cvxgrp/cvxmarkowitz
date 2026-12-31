@@ -21,6 +21,7 @@ from typing import Any, cast
 
 import cvxpy as cp
 import numpy as np
+from cvxpy.settings import GENERAL_PROJECTION_TOL
 
 from cvxmarkowitz.cvxerror import CvxDataError, CvxSolverError
 from cvxmarkowitz.model import Model
@@ -62,8 +63,9 @@ class Problem:
 
         Raises:
             CvxDataError: If any model is missing data for one of its parameters,
-                if the models disagree about how large the universe is, or if
-                the universe is larger than the one the problem was built for.
+                if the models disagree about how large the universe is, if
+                the universe is larger than the one the problem was built for,
+                or if an uncertainty is negative or NaN.
 
         Example:
             An incomplete payload is rejected before anything is written; a
@@ -99,11 +101,12 @@ class Problem:
     def _validate(self, **kwargs: Matrix) -> None:
         """Check the payload against every model, writing nothing.
 
-        Three checks, each raising `CvxDataError`:
+        Four checks, each raising `CvxDataError`:
 
         1. every keyword each model declares is present,
-        2. the models agree on the size of each variable they describe, and
-        3. that size fits the variable the problem was compiled with.
+        2. the models agree on the size of each variable they describe,
+        3. that size fits the variable the problem was compiled with, and
+        4. data that has to be nonnegative, such as an uncertainty, is.
 
         The second is not redundant with the shape checks inside the models.
         `Model.update` pads a short input up to the compiled size, so a payload
@@ -115,7 +118,9 @@ class Problem:
 
         Raises:
             CvxDataError: On a missing keyword, on models that disagree about
-                the size of a variable, or on a size that exceeds the compiled one.
+                the size of a variable, on a size that exceeds the compiled one,
+                or on a negative or NaN value where cvxpy requires a
+                nonnegative one.
         """
         for name, model in self.model.items():
             # `Model.keywords`, not `model.data`: a model may consume a keyword
@@ -140,6 +145,7 @@ class Problem:
                     raise CvxDataError(msg)
 
         self._check_capacity({variable: size for variable, (_, size) in claimed.items()})
+        self._check_nonnegative(**kwargs)
 
     def _check_capacity(self, sizes: dict[str, int]) -> None:
         """Reject sizes larger than the variables the problem was compiled with.
@@ -152,6 +158,22 @@ class Problem:
             if variable in variables and size > variables[variable].size:
                 msg = f"Data of size {size} for {variable} does not fit a problem built for {variables[variable].size}"
                 raise CvxDataError(msg)
+
+    def _check_nonnegative(self, **kwargs: Matrix) -> None:
+        """Reject values a nonnegative cvxpy Parameter would refuse.
+
+        cvxpy checks them too, but only while writing, with a plain
+        `ValueError`. The tolerance is cvxpy's own, so nothing it accepts is
+        rejected here.
+        """
+        for name, model in self.model.items():
+            for key, parameter in {**model.data, **model.parameter}.items():
+                if key not in kwargs or not parameter.attributes["nonneg"]:
+                    continue
+                values = np.asarray(kwargs[key])
+                if not np.all(values >= -GENERAL_PROJECTION_TOL):
+                    msg = f"Data for {key} in model {name} must not be negative or NaN"
+                    raise CvxDataError(msg)
 
     def solve(self, solver: str = cp.CLARABEL, **kwargs: Any) -> float:
         """Solve the problem.

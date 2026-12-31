@@ -56,7 +56,7 @@ class Problem:
 
         The whole payload is validated against every model before the first
         value is written, so a rejected payload leaves the problem exactly as it
-        was rather than half-overwritten. See `_validate`.
+        was rather than half-overwritten. See `_as_arrays` and `_validate`.
 
         Returns `None` (like `Model.update`) so the in-place semantics are
         visible at the call site.
@@ -65,6 +65,7 @@ class Problem:
             CvxDataError: If any model is missing data for one of its parameters,
                 if the models disagree about how large the universe is, if
                 the universe is larger than the one the problem was built for,
+                if any data is not numeric or has the wrong number of dimensions,
                 if any data contains NaN, or if an uncertainty is negative.
 
         Example:
@@ -89,14 +90,45 @@ class Problem:
             ...     }
             ... )
         """
-        self._validate(**kwargs)
+        data = self._as_arrays(**kwargs)
+        self._validate(**data)
 
         for model in self.model.values():
             # It's tempting to operate without the models at this stage.
             # However, we would give up a lot of convenience. For example,
             # the models can be prepared to deal with data that has not
             # exactly the correct shape.
-            model.update(**kwargs)
+            model.update(**data)
+
+    def _as_arrays(self, **kwargs: Matrix) -> dict[str, Matrix]:
+        """Return the payload with the data of every model as numeric arrays.
+
+        This accepts a list wherever an array is expected. A keyword no model
+        declares is passed on as it is, and a missing one is left to `_validate`.
+
+        Raises:
+            CvxDataError: On data that is not numeric, or that has a different
+                number of dimensions than the parameter it is meant for, such
+                as a column where a vector is expected.
+        """
+        data = dict(kwargs)
+        for name, model in self.model.items():
+            parameters = {**model.data, **model.parameter}
+            for key in kwargs.keys() & set(model.keywords):
+                try:
+                    data[key] = np.asarray(kwargs[key], dtype=float)
+                except (TypeError, ValueError) as err:
+                    msg = f"Data for {key} in model {name} is not a numeric array"
+                    raise CvxDataError(msg) from err
+
+                if key in parameters and data[key].ndim != parameters[key].ndim:
+                    msg = (
+                        f"Data for {key} in model {name} must have {parameters[key].ndim} "
+                        f"dimension(s), got shape {data[key].shape}"
+                    )
+                    raise CvxDataError(msg)
+
+        return data
 
     def _validate(self, **kwargs: Matrix) -> None:
         """Check the payload against every model, writing nothing.
@@ -170,7 +202,7 @@ class Problem:
         for name, model in self.model.items():
             parameters = {**model.data, **model.parameter}
             for key in model.keywords:
-                values = np.asarray(kwargs[key], dtype=float)
+                values = kwargs[key]
                 nonneg = key in parameters and parameters[key].attributes["nonneg"]
                 if nonneg and not np.all(values >= -GENERAL_PROJECTION_TOL):
                     msg = f"Data for {key} in model {name} must not be negative or NaN"

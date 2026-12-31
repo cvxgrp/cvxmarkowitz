@@ -339,3 +339,38 @@ def test_nan_data_writes_nothing(builder, payload, key):
 
     for name, parameter in problem.parameter.items():
         np.testing.assert_array_equal(parameter.value, before[name])
+
+
+@pytest.mark.parametrize(
+    ("key", "bad", "error"),
+    [
+        (D.MU, np.ones((2, 1)), r"mu in model .* must have 1 dimension\(s\), got shape \(2, 1\)"),
+        (D.MU_UNCERTAINTY, np.ones((2, 1)), r"must have 1 dimension\(s\), got shape \(2, 1\)"),
+        (D.UPPER_BOUND_ASSETS, np.ones((2, 1)), r"must have 1 dimension\(s\), got shape \(2, 1\)"),
+        (D.UPPER_BOUND_ASSETS, 1.0, r"must have 1 dimension\(s\), got shape \(\)"),
+        (D.CHOLESKY, np.ones(2), r"must have 2 dimension\(s\), got shape \(2,\)"),
+        (D.CHOLESKY, [[1.0, 0.0], [1.0]], "chol in model .* is not a numeric array"),
+    ],
+)
+def test_wrongly_shaped_data_writes_nothing(key, bad, error):
+    """Data with the wrong number of dimensions is rejected before any value is written."""
+    problem = MaxSharpe(assets=2).build()
+    problem.update(**_max_sharpe_data())
+    before = {name: np.copy(parameter.value) for name, parameter in problem.parameter.items()}
+
+    changed = {name: 2.0 * value for name, value in _max_sharpe_data().items()}
+    with pytest.raises(CvxDataError, match=error):
+        problem.update(**(changed | {key: bad}))
+
+    for name, parameter in problem.parameter.items():
+        np.testing.assert_array_equal(parameter.value, before[name])
+
+
+def test_lists_are_accepted():
+    """Lists work like arrays, for every input."""
+    problem = MaxSharpe(assets=2).build()
+    data = _max_sharpe_data()
+    problem.update(**{name: value.tolist() for name, value in data.items()})
+
+    for name, value in data.items():
+        np.testing.assert_array_equal(problem.parameter[name].value, value)

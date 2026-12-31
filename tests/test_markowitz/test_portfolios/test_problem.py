@@ -280,3 +280,36 @@ def test_oversized_payload_writes_nothing():
 
     for key, parameter in problem.data:
         np.testing.assert_array_equal(parameter.value, before[key])
+
+
+@pytest.mark.parametrize("bad", [-0.1, np.nan])
+@pytest.mark.parametrize(
+    ("builder", "payload", "key"),
+    [
+        (MinVar(assets=2), _data(0.0), D.VOLA_UNCERTAINTY),
+        (MaxSharpe(assets=2), _max_sharpe_data(), D.MU_UNCERTAINTY),
+        (MinVar(assets=3, factors=2), _factor_data(), D.SYSTEMATIC_VOLA_UNCERTAINTY),
+        (MinVar(assets=3, factors=2), _factor_data(), D.IDIOSYNCRATIC_VOLA_UNCERTAINTY),
+    ],
+)
+def test_an_invalid_uncertainty_writes_nothing(builder, payload, key, bad):
+    """An uncertainty that is negative or NaN is rejected before any value is written."""
+    problem = builder.build()
+    problem.update(**payload)
+    before = {name: np.copy(parameter.value) for name, parameter in problem.parameter.items()}
+
+    changed = {name: 2 * value for name, value in payload.items()}
+    changed[key] = np.full_like(payload[key], bad, dtype=float)
+    with pytest.raises(CvxDataError, match=f"Data for {key} in model .* must not be negative or NaN"):
+        problem.update(**changed)
+
+    for name, parameter in problem.parameter.items():
+        np.testing.assert_array_equal(parameter.value, before[name])
+
+
+def test_a_negative_rounding_error_is_accepted():
+    """An uncertainty cvxpy itself accepts as nonnegative must not be rejected."""
+    problem = MinVar(assets=2).build()
+    problem.update(**(_data(0.0) | {D.VOLA_UNCERTAINTY: np.array([-1e-12, 0.0])}))
+
+    assert problem.solve() == pytest.approx(np.sqrt(2.0 / 3.0), abs=1e-6)

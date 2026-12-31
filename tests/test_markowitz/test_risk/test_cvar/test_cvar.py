@@ -104,3 +104,41 @@ def test_smallest_admissible_tail_is_accepted():
     model = CVar(assets=4, alpha=0.95, rows=20)  # int(20 * 0.05) == 1
 
     assert D.RETURNS in model.data
+
+
+@pytest.mark.parametrize(
+    ("alpha", "rows", "tail"),
+    [(0.9, 50, 5), (0.9, 100, 10), (0.8, 10, 2), (0.95, 100, 5), (0.95, 50, 2)],
+)
+def test_tail_size_ignores_floating_point_error(alpha, rows, tail):
+    """The risk averages exactly the scenarios in the tail; fractions round down."""
+    returns = -np.arange(1.0, rows + 1).reshape(-1, 1)
+    model = CVar(alpha=alpha, rows=rows, assets=1)
+    model.update(**{D.RETURNS: returns})
+
+    risk = model.estimate({D.WEIGHTS: np.array([1.0])}).value
+
+    assert risk == pytest.approx(np.arange(rows - tail + 1, rows + 1).mean())
+
+
+@pytest.mark.parametrize("rows", [20, 60])
+def test_wrong_number_of_scenarios_is_rejected(rows):
+    """A different scenario count is an error, and nothing is written."""
+    data = {
+        D.RETURNS: np.random.default_rng(0).standard_normal((50, 2)),
+        D.LOWER_BOUND_ASSETS: np.zeros(2),
+        D.UPPER_BOUND_ASSETS: np.ones(2),
+    }
+    model = CVar(alpha=0.9, rows=50, assets=2)
+    problem = MinVar(assets=2, model={M.RISK: model}).build()
+    problem.update(**data)
+    before = {key: parameter.value.copy() for key, parameter in problem.data}
+    bad = {D.RETURNS: np.ones((rows, 2)), D.LOWER_BOUND_ASSETS: np.full(2, 0.1), D.UPPER_BOUND_ASSETS: np.ones(2)}
+
+    with pytest.raises(CvxDataError, match=f"{rows} scenarios"):
+        problem.update(**bad)
+    with pytest.raises(CvxDataError, match=f"{rows} scenarios"):
+        model.update(**bad)
+
+    for key, parameter in problem.data:
+        np.testing.assert_array_equal(parameter.value, before[key])

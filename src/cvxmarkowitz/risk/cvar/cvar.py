@@ -50,7 +50,7 @@ class CVar(Model):
         if self._tail_size < 1:
             msg = (
                 f"alpha={self.alpha} leaves no scenarios in the left tail of rows={self.rows}. "
-                f"Lower alpha or raise rows so that int(rows * (1 - alpha)) is at least 1."
+                f"Lower alpha or raise rows so that rows * (1 - alpha) is at least 1."
             )
             raise CvxDataError(msg)
 
@@ -62,11 +62,20 @@ class CVar(Model):
 
     @property
     def _tail_size(self) -> int:
-        """Return the number of scenarios averaged over the left tail."""
-        return int(self.rows * (1 - self.alpha))
+        """Return the number of scenarios averaged over the left tail.
+
+        This is `rows * (1 - alpha)` rounded down. The product is rounded to
+        nine digits first, because floating-point error can put it just below
+        the exact integer: `50 * (1 - 0.9)` evaluates to 4.999999999999999.
+        """
+        return int(np.floor(round(self.rows * (1 - self.alpha), 9)))
 
     def estimate(self, variables: Variables) -> cp.Expression:
-        """Estimate the risk by computing the Cholesky decomposition of self.cov."""
+        """Return the conditional value at risk of the portfolio.
+
+        This is the negative average of the `k` smallest portfolio returns,
+        where `k` is the number of scenarios in the left tail.
+        """
         # R is a matrix of returns, n is the number of rows in R.
         # k is the number of returns in the left tail; __post_init__ has already
         # rejected any (alpha, rows) pair that would make it zero, which would
@@ -80,8 +89,13 @@ class CVar(Model):
 
         Its row count is the number of scenarios, which is this model's own
         business rather than a size shared with the other models, so it is not
-        declared here.
+        declared here. It is checked, though, because `Problem.update` calls
+        this before it writes anything.
+
+        Raises:
+            CvxDataError: If the matrix does not have exactly `rows` scenarios.
         """
+        self._check_scenarios(kwargs[D.RETURNS])
         return ((D.WEIGHTS, np.shape(kwargs[D.RETURNS])[1]),)
 
     def update(self, **kwargs: Matrix) -> None:
@@ -89,5 +103,22 @@ class CVar(Model):
 
         Expected keyword arguments:
             D.RETURNS: Matrix of historical/scenario returns with shape (rows, assets).
+                It may have fewer columns than `assets`, but needs exactly `rows` rows.
+
+        Raises:
+            CvxDataError: If the matrix does not have exactly `rows` scenarios,
+                or has more columns than `assets`.
         """
+        self._check_scenarios(kwargs[D.RETURNS])
         self.data[D.RETURNS].value = fill_matrix(rows=self.rows, cols=self.assets, x=kwargs[D.RETURNS])
+
+    def _check_scenarios(self, returns: Matrix) -> None:
+        """Reject a returns matrix whose number of scenarios is not `rows`.
+
+        Missing assets can be padded with zeros, but missing scenarios cannot:
+        zero-return rows would enter the left tail and understate the risk.
+        """
+        scenarios = np.shape(returns)[0]
+        if scenarios != self.rows:
+            msg = f"Returns have {scenarios} scenarios but the model was built for rows={self.rows}"
+            raise CvxDataError(msg)

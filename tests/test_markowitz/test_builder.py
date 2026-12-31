@@ -11,10 +11,11 @@ import cvxpy as cp
 import numpy as np
 import pytest
 
-from cvxmarkowitz import Builder, CvxBuildError, CvxDataError, CvxSolverError
+from cvxmarkowitz import Builder, CvxBuildError, CvxDataError, CvxSolverError, MaxSharpe, MinVar
 from cvxmarkowitz.names import ConstraintName as C
 from cvxmarkowitz.names import DataNames as D
 from cvxmarkowitz.names import ModelName as M
+from cvxmarkowitz.names import ParameterName as P
 
 
 @dataclass(frozen=True)
@@ -148,3 +149,58 @@ def test_the_dpp_check_survives_optimized_mode():
         check=True,
     )
     assert result.stdout.strip() == "raised"
+
+
+@pytest.mark.parametrize("factors", [None, 1])
+def test_problems_from_one_builder_are_independent(factors):
+    """Updating and solving one problem leaves the others from the same builder alone."""
+    data = {
+        D.LOWER_BOUND_ASSETS: np.zeros(2),
+        D.UPPER_BOUND_ASSETS: np.ones(2),
+        D.CHOLESKY: np.eye(2),
+        D.VOLA_UNCERTAINTY: np.zeros(2),
+    }
+    if factors:
+        data |= {
+            D.CHOLESKY: np.eye(1),
+            D.EXPOSURE: np.zeros((1, 2)),
+            D.IDIOSYNCRATIC_VOLA: np.ones(2),
+            D.IDIOSYNCRATIC_VOLA_UNCERTAINTY: np.zeros(2),
+            D.SYSTEMATIC_VOLA_UNCERTAINTY: np.zeros(1),
+            D.LOWER_BOUND_FACTORS: -np.ones(1),
+            D.UPPER_BOUND_FACTORS: np.ones(1),
+        }
+    builder = MinVar(assets=2, factors=factors)
+    first, second = builder.build(), builder.build()
+
+    first.update(**data)
+    first.solve()
+    second.update(**(data | {D.UPPER_BOUND_ASSETS: np.array([0.2, 1.0])}))
+    second.solve()
+
+    assert first.weights == pytest.approx(np.array([0.5, 0.5]), abs=1e-4)
+    assert second.weights == pytest.approx(np.array([0.2, 0.8]), abs=1e-4)
+    assert first.solve() == pytest.approx(np.sqrt(0.5), abs=1e-6)
+    assert builder.weights.value is None
+
+
+def test_builder_parameters_stay_shared():
+    """A limit changed on the builder after `build` applies to every problem built from it."""
+    data = {
+        D.CHOLESKY: np.eye(2),
+        D.VOLA_UNCERTAINTY: np.zeros(2),
+        D.LOWER_BOUND_ASSETS: np.zeros(2),
+        D.UPPER_BOUND_ASSETS: np.ones(2),
+        D.MU: np.array([0.1, 0.2]),
+        D.MU_UNCERTAINTY: np.zeros(2),
+    }
+    builder = MaxSharpe(assets=2)
+    builder.parameter[P.SIGMA_MAX].value = 1.0
+    problems = [builder.build(), builder.build()]
+    for problem in problems:
+        problem.update(**data)
+        assert problem.solve() == pytest.approx(0.2, abs=1e-6)
+
+    builder.parameter[P.SIGMA_MAX].value = np.sqrt(0.68)  # reached by weights 0.2 and 0.8
+    for problem in problems:
+        assert problem.solve() == pytest.approx(0.18, abs=1e-6)

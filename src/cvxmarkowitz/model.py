@@ -35,9 +35,8 @@ class Model(ABC):
     Attributes:
         assets: Number of entries the component's parameters are sized for.
         parameter: cvxpy Parameters the component holds that `data` does not
-            back. Some are set once at construction (`TradingCosts` fixes the
-            cost exponent this way); others are written by `update` from a
-            keyword, which is the case that requires overriding `keywords`.
+            back. Those written by `update` from a keyword require overriding
+            `keywords`, as `ExpectedReturns` does.
         data: cvxpy Parameters `update` fills from its keyword arguments, and
             the default source of `keywords`.
     """

@@ -20,20 +20,60 @@ from dataclasses import dataclass
 import cvxpy as cp
 import numpy as np
 
+from cvxmarkowitz.cvxerror import CvxDataError
 from cvxmarkowitz.model import Model
 from cvxmarkowitz.names import DataNames as D
-from cvxmarkowitz.names import ParameterName as P
 from cvxmarkowitz.types import Dimensions, Matrix, Variables
 from cvxmarkowitz.utils.fill import fill_vector
 
 
 @dataclass(frozen=True)
 class TradingCosts(Model):
-    """Model for trading costs."""
+    """Model for trading costs: the sum of `|trade| ** power` over all assets.
+
+    Attributes:
+        power: Exponent of the cost, at least 1. It is fixed when the model is
+            created, because cvxpy cannot compile a problem whose exponent is a
+            Parameter. Create a new model and problem to change it.
+
+    Example:
+        Moving from a portfolio held entirely in the first asset, with a limit
+        on the costs:
+
+        >>> import numpy as np
+        >>> from cvxmarkowitz import MinVar
+        >>> from cvxmarkowitz.models.trading_costs import TradingCosts
+        >>> from cvxmarkowitz.names import DataNames as D
+        >>> costs = TradingCosts(assets=2, power=2)
+        >>> builder = MinVar(assets=2, model={"trading_costs": costs})
+        >>> builder.constraints["max_costs"] = costs.estimate(builder.variables) <= 0.02
+        >>> problem = builder.build()
+        >>> problem.update(
+        ...     **{
+        ...         D.CHOLESKY: np.eye(2),
+        ...         D.VOLA_UNCERTAINTY: np.zeros(2),
+        ...         D.LOWER_BOUND_ASSETS: np.zeros(2),
+        ...         D.UPPER_BOUND_ASSETS: np.ones(2),
+        ...         D.WEIGHTS: np.array([1.0, 0.0]),
+        ...     }
+        ... )
+        >>> _ = problem.solve()
+        >>> [round(float(weight), 2) for weight in problem.weights]
+        [0.9, 0.1]
+    """
+
+    power: float = 1.0
 
     def __post_init__(self) -> None:
-        """Initialize trading cost parameters and previous-weights cache."""
-        self.parameter[P.POWER] = cp.Parameter(shape=(), name=P.POWER, value=1.0)
+        """Check the exponent and initialize the previous-weights cache.
+
+        Raises:
+            CvxDataError: If `power` is less than 1, which would make the costs
+                non-convex, or not finite.
+        """
+        if not 1 <= self.power < np.inf:
+            msg = f"power must be finite and at least 1, got {self.power}"
+            raise CvxDataError(msg)
 
         # initial weights before rebalancing -- keyed by D.WEIGHTS, the same name
         # the decision variable uses, since it is the previous value of it.
@@ -52,7 +92,7 @@ class TradingCosts(Model):
         return cp.sum(
             cp.power(
                 cp.abs(variables[D.WEIGHTS] - self.data[D.WEIGHTS]),
-                p=self.parameter[P.POWER],
+                p=self.power,
             )
         )
 

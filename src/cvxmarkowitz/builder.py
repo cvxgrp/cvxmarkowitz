@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import copy
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
@@ -125,6 +126,12 @@ class Builder(ABC):
     def build(self) -> Problem:
         """Build the cvxpy problem.
 
+        Every call returns an independent problem: it gets its own copy of the
+        variables and of the models with their data, so updating or solving one
+        problem never affects another, nor the builder. Only the Parameters in
+        `parameter`, such as a volatility limit, stay shared with the builder.
+        Changing one there applies to every problem built from it.
+
         Raises:
             CvxBuildError: If the assembled problem is not DPP-compliant. This is
                 checked with a raise rather than an `assert` on purpose: `assert`
@@ -135,7 +142,13 @@ class Builder(ABC):
             for name_constraint, constraint in model.constraints(self.variables).items():
                 self.constraints[f"{name_model}_{name_constraint}"] = constraint
 
-        problem = cp.Problem(self.objective, list(self.constraints.values()))
+        # deepcopy returns what the memo already holds, which keeps the
+        # builder's own parameters shared.
+        memo = {id(parameter): parameter for parameter in self.parameter.values()}
+        objective, constraints, models = copy.deepcopy(
+            (self.objective, list(self.constraints.values()), self.model), memo
+        )
+        problem = cp.Problem(objective, constraints)
 
         if not problem.is_dpp():
             msg = (
@@ -145,7 +158,7 @@ class Builder(ABC):
             )
             raise CvxBuildError(msg)
 
-        return Problem(problem=problem, model=self.model)
+        return Problem(problem=problem, model=models)
 
     @property
     def weights(self) -> cp.Variable:

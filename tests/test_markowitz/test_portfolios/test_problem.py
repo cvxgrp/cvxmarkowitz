@@ -313,3 +313,29 @@ def test_a_negative_rounding_error_is_accepted():
     problem.update(**(_data(0.0) | {D.VOLA_UNCERTAINTY: np.array([-1e-12, 0.0])}))
 
     assert problem.solve() == pytest.approx(np.sqrt(2.0 / 3.0), abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("builder", "payload", "key"),
+    [
+        (MaxSharpe(assets=2), _max_sharpe_data(), D.LOWER_BOUND_ASSETS),
+        (MaxSharpe(assets=2), _max_sharpe_data(), D.UPPER_BOUND_ASSETS),
+        (MaxSharpe(assets=2), _max_sharpe_data(), D.MU),
+        (MaxSharpe(assets=2), _max_sharpe_data(), D.CHOLESKY),
+        (MinVar(assets=3, factors=2), _factor_data(), D.EXPOSURE),
+        (MinVar(assets=3, factors=2), _factor_data(), D.UPPER_BOUND_FACTORS),
+    ],
+)
+def test_nan_data_writes_nothing(builder, payload, key):
+    """A single NaN in any input is rejected before any value is written."""
+    problem = builder.build()
+    problem.update(**payload)
+    before = {name: np.copy(parameter.value) for name, parameter in problem.parameter.items()}
+
+    changed = {name: 2.0 * value for name, value in payload.items()}
+    changed[key].flat[0] = np.nan
+    with pytest.raises(CvxDataError, match=f"Data for {key} in model .* must not contain NaN"):
+        problem.update(**changed)
+
+    for name, parameter in problem.parameter.items():
+        np.testing.assert_array_equal(parameter.value, before[name])

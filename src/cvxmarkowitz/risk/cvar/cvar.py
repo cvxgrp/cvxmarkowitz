@@ -42,11 +42,16 @@ class CVar(Model):
         estimation in `estimate`.
 
         Raises:
-            CvxDataError: If `alpha` and `rows` leave fewer than one scenario in
-                the left tail. Checked here rather than in `estimate` because
+            CvxDataError: If `alpha` is negative, or if `alpha` and `rows` leave
+                fewer than one scenario in the left tail, which includes every
+                `alpha` of 1 or more. Checked here rather than in `estimate` because
                 both fields are frozen once construction returns, so the caller
                 is told at the point where the mistake can still be corrected.
         """
+        if not self.alpha >= 0:  # also true for NaN
+            msg = f"alpha must be at least 0 and less than 1, got {self.alpha}"
+            raise CvxDataError(msg)
+
         if self._tail_size < 1:
             msg = (
                 f"alpha={self.alpha} leaves no scenarios in the left tail of rows={self.rows}. "

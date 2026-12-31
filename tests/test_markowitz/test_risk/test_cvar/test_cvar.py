@@ -90,6 +90,18 @@ def test_empty_tail_is_rejected_at_construction(alpha, rows):
         CVar(assets=4, alpha=alpha, rows=rows)
 
 
+@pytest.mark.parametrize("alpha", [-1.0, -0.01, np.nan])
+def test_negative_alpha_is_rejected(alpha):
+    """A negative alpha would average over more scenarios than there are."""
+    with pytest.raises(CvxDataError, match="alpha must be at least 0 and less than 1"):
+        CVar(assets=2, alpha=alpha, rows=10)
+
+
+def test_zero_alpha_uses_every_scenario():
+    """The lower end of the range is valid: the risk is the mean loss."""
+    assert CVar(assets=2, alpha=0.0, rows=10)._tail_size == 10
+
+
 def test_empty_tail_error_names_both_fields():
     """The message must point at the two fields the caller can actually change."""
     with pytest.raises(CvxDataError) as excinfo:

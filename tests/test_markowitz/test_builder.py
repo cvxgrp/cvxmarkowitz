@@ -204,3 +204,29 @@ def test_builder_parameters_stay_shared():
     builder.parameter[P.SIGMA_MAX].value = np.sqrt(0.68)  # reached by weights 0.2 and 0.8
     for problem in problems:
         assert problem.solve() == pytest.approx(0.18, abs=1e-6)
+
+
+def test_parameters_in_user_constraints_stay_live():
+    """A parameter used in a constraint works after `build` without being registered on the builder."""
+    data = {
+        D.CHOLESKY: np.eye(2),
+        D.VOLA_UNCERTAINTY: np.zeros(2),
+        D.LOWER_BOUND_ASSETS: np.zeros(2),
+        D.UPPER_BOUND_ASSETS: np.ones(2),
+    }
+    builder = MinVar(assets=2)
+    cap = cp.Parameter(nonneg=True, value=0.3)
+    builder.constraints["cap"] = builder.weights[0] <= cap
+    first, second = builder.build(), builder.build()
+
+    first.update(**data)
+    second.update(**(data | {D.UPPER_BOUND_ASSETS: np.array([0.2, 1.0])}))
+    first.solve()
+    second.solve()
+    assert first.weights == pytest.approx(np.array([0.3, 0.7]), abs=1e-4)
+    assert second.weights == pytest.approx(np.array([0.2, 0.8]), abs=1e-4)
+
+    cap.value = 0.1
+    for problem in (first, second):
+        problem.solve()
+        assert problem.weights == pytest.approx(np.array([0.1, 0.9]), abs=1e-4)

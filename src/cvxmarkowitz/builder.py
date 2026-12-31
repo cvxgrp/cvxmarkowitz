@@ -128,9 +128,10 @@ class Builder(ABC):
 
         Every call returns an independent problem: it gets its own copy of the
         variables and of the models with their data, so updating or solving one
-        problem never affects another, nor the builder. Only the Parameters in
-        `parameter`, such as a volatility limit, stay shared with the builder.
-        Changing one there applies to every problem built from it.
+        problem never affects another, nor the builder. All other Parameters
+        stay shared: those in `parameter`, such as a volatility limit, and any
+        you use in a constraint or objective of your own. Changing one of them
+        applies to every problem built from this builder.
 
         Raises:
             CvxBuildError: If the assembled problem is not DPP-compliant. This is
@@ -142,12 +143,14 @@ class Builder(ABC):
             for name_constraint, constraint in model.constraints(self.variables).items():
                 self.constraints[f"{name_model}_{name_constraint}"] = constraint
 
-        # deepcopy returns what the memo already holds, which keeps the
-        # builder's own parameters shared.
-        memo = {id(parameter): parameter for parameter in self.parameter.values()}
-        objective, constraints, models = copy.deepcopy(
-            (self.objective, list(self.constraints.values()), self.model), memo
-        )
+        template = cp.Problem(self.objective, list(self.constraints.values()))
+
+        # deepcopy returns what the memo already holds, which keeps every
+        # parameter shared except the data each problem has to own: the models'.
+        owned = {id(p) for model in self.model.values() for p in (*model.data.values(), *model.parameter.values())}
+        memo = {id(p): p for p in template.parameters() if id(p) not in owned}
+        memo |= {id(p): p for p in self.parameter.values()}
+        objective, constraints, models = copy.deepcopy((template.objective, template.constraints, self.model), memo)
         problem = cp.Problem(objective, constraints)
 
         if not problem.is_dpp():
